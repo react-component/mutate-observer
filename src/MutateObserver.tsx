@@ -5,7 +5,6 @@ import {
   supportNodeRef,
   useComposeRef,
   useEvent,
-  useLayoutEffect,
 } from '@rc-component/util';
 import React from 'react';
 import type { MutationObserverProps } from './interface';
@@ -16,23 +15,20 @@ const MutateObserver: React.FC<MutationObserverProps> = props => {
 
   const callback = useEvent(onMutate);
 
-  const elementRef = React.useRef<HTMLElement | SVGElement>(null);
-
   const canRef = supportNodeRef(children);
-
-  const mergedRef = useComposeRef(elementRef, getNodeRef(children));
 
   const [target, setTarget] = React.useState<HTMLElement | SVGElement>(null);
 
-  useMutateObserver(target, callback, options);
+  const setNodeRef = React.useCallback(
+    (node: HTMLElement | SVGElement | null) => {
+      setTarget(node ? getDOM(node) : null);
+    },
+    [],
+  );
 
-  // =========================== Effect ===========================
-  useLayoutEffect(() => {
-    // Set target based on the refs
-    if (canRef && elementRef.current) {
-      setTarget(getDOM(elementRef.current));
-    }
-  }, [canRef]);
+  const mergedRef = useComposeRef(setNodeRef, getNodeRef(children));
+
+  useMutateObserver(target, callback, options);
 
   // =========================== Render ===========================
   if (!isReactRenderable(children)) {
