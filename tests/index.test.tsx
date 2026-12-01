@@ -110,4 +110,42 @@ describe('MutateObserver', () => {
 
     expect(global.mutateTargetElement).toBe(container.querySelector('.bamboo'));
   });
+
+  it('should update observed target when child element changes or unmounts', async () => {
+    const fn = jest.fn();
+    const { container, rerender } = render(
+      <MutateObserver onMutate={fn}>
+        <div className="first" />
+      </MutateObserver>,
+    );
+
+    const firstEl = container.querySelector('.first');
+    expect(global.mutateTargetElement).toBe(firstEl);
+
+    // Replace with a different element while canRef stays true
+    rerender(
+      <MutateObserver onMutate={fn}>
+        <span className="second" />
+      </MutateObserver>,
+    );
+
+    const secondEl = container.querySelector('.second');
+    expect(global.mutateTargetElement).toBe(secondEl);
+
+    rerender(
+      <MutateObserver onMutate={fn}>
+        <span className="second-updated" />
+      </MutateObserver>,
+    );
+
+    if ('MutationObserver' in window) {
+      await waitFor(() => {
+        expect(fn).toHaveBeenCalled();
+      });
+    }
+
+    // Replace with a non-ref child: should clear observed target
+    rerender(<MutateObserver onMutate={fn}>plain text</MutateObserver>);
+    expect(global.mutateTargetElement).toBeNull();
+  });
 });
